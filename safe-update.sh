@@ -21,3 +21,12 @@ else
  exit 1
 fi
 
+# using command substitution to extract the text output of df into a variable
+FREE_SPACE=$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')
+
+# free disk space check
+if [ $FREE_SPACE -lt $MIN_GB ]; then
+    echo "FAIL: Not enough space on disk for the update."
+    exit 1
+fi
+echo "PASS: Disk has enough space for the update."
