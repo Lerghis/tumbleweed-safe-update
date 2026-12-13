@@ -1,5 +1,6 @@
 #!/bin/bash
 
+# the minimum acceptable available disk space for the update  
 MIN_GB=10
 
 # run program as super user check
@@ -25,3 +26,10 @@ if [ $FREE_SPACE -lt $MIN_GB ]; then
     exit 1
 fi
 echo "PASS: Disk has enough space for the update."
+
+# repository sync - mirror errors check
+if ! zypper --non-interactive refresh; then
+    echo "FAIL: The update servers are acting up right now. Try again later."
+    exit 1
+fi
+echo "PASS: All latest updates are available."
