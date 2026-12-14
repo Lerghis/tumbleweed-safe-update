@@ -42,12 +42,27 @@ KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {prin
 
 NVIDIA_KERNEL_VER=$(zypper se -s -x nvidia-open-driver-G07-signed-kmp-default | awk -F '|' '/nvidia.*default/ {print $4}' | awk -F'_k' '{print $2}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '_' -f1)
 
-#Guard against empty variables case
+# Step 1: Detect installed NVIDIA kmp package
+INSTALLED_NVIDIA_PKG=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ')
+
+# Step 2: Fetch running kernel, latest repo kernel, and latest NVIDIA target kernel
+CURRENT_KERNEL=$(uname -r | cut -d '-' -f1)
+KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
+NVIDIA_KERNEL_VER=$(zypper se -s -x $INSTALLED_NVIDIA_PKG | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '_' -f1)
+
+# Step 3: Guard against empty variables case
 if [ -z "$KERNEL_VER" ] || [ -z "$NVIDIA_KERNEL_VER" ]; then
     echo "FAIL: Could not detect Kernel or NVIDIA version from repositories."
     exit 1
 fi
 
+# Step 4: Check if a kernel update is even available
+if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
+    echo "INFO: No new kernel update available (already on $CURRENT_KERNEL)."
+    exit 0
+fi
+
+# Step 5: Check if repo kernel and NVIDIA module match
 if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
     echo "FAIL: Kernel and the NVIDIA driver versions mismatch."
     exit 1
