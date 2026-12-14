@@ -10,7 +10,6 @@ if [ "$EUID" -ne 0 ]; then
 fi
 echo "PASS: Running as root."
 
-# rw privileges on root folder (/) check
 if ! mount | grep " / " | grep -q "rw,"; then
     echo "FAIL: Disk is read-only (ro)!"
     exit 1
@@ -65,6 +64,8 @@ fi
 # Step 5: Check if repo kernel and NVIDIA module match
 if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
     echo "FAIL: Kernel and the NVIDIA driver versions mismatch."
+    echo "Latest kernel version: $KERNEL_VER"
+    echo "Latest nvidia-kmp-kernel: $NVIDIA_KERNEL_VER"
     exit 1
 fi
-echo "PASS: Kernel and NVIDIA driver versions match."
+echo "PASS: new kernel $KERNEL_VER and NVIDIA driver $NVIDIA_KERNEL_VER versions match."
