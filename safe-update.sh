@@ -1,9 +1,12 @@
-\#!/bin/bash
+#!/bin/bash
 
 # the minimum acceptable available disk space for the update  
 MIN_GB=10
 
-# run program as super user check
+# *************************************************************
+# Milestone 1: Root privilege and read-write file system checks
+# ************************************************************* 
+
 if [ "$EUID" -ne 0 ]; then
     echo "FAIL: Run with sudo."
     exit 1
@@ -16,17 +19,23 @@ if ! mount | grep " / " | grep -q "rw,"; then
 fi
 echo "PASS: Disk is mounted read-write (rw)."
 
+# ******************************************
+# Milestone 2: Disk space availability check
+# ****************************************** 
+
 # using command substitution to extract the text output of df into a variable
 FREE_SPACE=$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')
 
-# free disk space check
 if [ $FREE_SPACE -lt $MIN_GB ]; then
     echo "FAIL: Not enough space on disk for the update."
     exit 1
 fi
 echo "PASS: Disk has enough space for the update."
 
-# repository sync - mirror errors check
+# **************************************************
+# Milestone 3: Repository sync - mirror errors check
+# **************************************************
+
 if ! zypper --non-interactive refresh; then
     echo "FAIL: The update servers are acting up right now. Try again later."
     exit 1
@@ -36,10 +45,10 @@ echo "PASS: All latest updates are available."
 # sort -V: sorts the result by version
 # tail -n 1: grabs the latest version
 # cut -d '-' -f1: splits text before the "-" and then keeps the first piece before the first - 
-# kernel vs NVIDIA version match check
-KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
 
-NVIDIA_KERNEL_VER=$(zypper se -s -x nvidia-open-driver-G07-signed-kmp-default | awk -F '|' '/nvidia.*default/ {print $4}' | awk -F'_k' '{print $2}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '_' -f1)
+# *************************************************
+# Milestone 4: Kernel vs NVIDIA version match check
+# *************************************************
 
 # Step 1: Detect installed NVIDIA kmp package
 INSTALLED_NVIDIA_PKG=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ')
