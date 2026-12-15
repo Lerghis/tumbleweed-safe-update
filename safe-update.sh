@@ -20,6 +20,9 @@ if [ "$EUID" -ne 0 ]; then
 fi
 echo "PASS: Running as root."
 
+# prompting the user of what is about to happen in the first stage of the script
+read -rp "You are about to start the pre-flight checks, the safety conditions before running the actual update. Press <Enter> to proceed"
+
 if ! mount | grep " / " | grep -q "rw,"; then
     echo "FAIL: Disk is read-only (ro)!"
     exit 1
