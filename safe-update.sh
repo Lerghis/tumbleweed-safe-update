@@ -61,7 +61,7 @@ echo "PASS: All latest updates are available."
 # *************************************************
 
 # Step 1: Detect installed NVIDIA kmp package
-INSTALLED_NVIDIA_PKG=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ')
+INSTALLED_NVIDIA_PKG=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1)
 
 # Step 2: Fetch running kernel, latest repo kernel, and latest NVIDIA target kernel
 CURRENT_KERNEL=$(uname -r | cut -d '-' -f1)
