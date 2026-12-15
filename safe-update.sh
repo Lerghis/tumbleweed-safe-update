@@ -52,10 +52,6 @@ if ! zypper --non-interactive refresh; then
 fi
 echo "PASS: All latest updates are available."
 
-# sort -V: sorts the result by version
-# tail -n 1: grabs the latest version
-# cut -d '-' -f1: splits text before the "-" and then keeps the first piece before the first - 
-
 # *************************************************
 # Milestone 4: Kernel vs NVIDIA version match check
 # *************************************************
@@ -77,7 +73,7 @@ fi
 # Step 4: Check if a kernel update is even available
 if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
     echo "INFO: No new kernel update available (already on $CURRENT_KERNEL)."
-    exit 0
+    #exit 0 // commented out so the script can continue passed this point (development only)
 fi
 
 # Step 5: Check if repo kernel and NVIDIA module match
