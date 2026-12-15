@@ -78,3 +78,24 @@ if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
     exit 1
 fi
 echo "PASS: new kernel $KERNEL_VER and NVIDIA driver $NVIDIA_KERNEL_VER versions match."
+
+# Step 6: All checks passed. Now we hand off to tty3
+read -rp "All pre-flight checks passed! Press <Enter> to switch to TTY3 and start the update..."
+
+# ****************************************************************
+# Milestone 5: TTY3 handoff, Upgrade, Post-Checks, Reboot prompt
+# ****************************************************************
+
+# This part of the code relaunches the script with --stage2 as its argument in order to run
+# inside TTY3 and enter the if block at the start which runs the distribution upgrade.
+
+SCRIPT_PATH=$(realpath "$0")
+
+systemd-run --unit=safe-dup-stage2 \
+    -p StandardInput=tty \
+    -p StandardOutput=tty \
+    -p StandardError=tty \
+    -p TTYPath=/dev/tty3 \
+    "$SCRIPT_PATH" --stage2 # this tells systemd-run to launch the script automatically with --stage2
+
+chvt 3
