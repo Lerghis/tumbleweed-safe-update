@@ -1,5 +1,12 @@
 #!/bin/bash
 
+# --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on tty3) ---
+if [ "$1" = "--stage2" ]; then
+    exit 0
+fi
+
+# --- SECTION 2: STAGE 1 (Runs the pre-flight checks in konsole) ---
+
 # the minimum acceptable available disk space for the update  
 MIN_GB=10
 
