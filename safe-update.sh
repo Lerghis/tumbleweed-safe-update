@@ -36,7 +36,7 @@ echo "PASS: Disk is mounted read-write (rw)."
 # using command substitution to extract the text output of df into a variable
 FREE_SPACE=$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')
 
-if [ $FREE_SPACE -lt $MIN_GB ]; then
+if [ "$FREE_SPACE" -lt "$MIN_GB" ]; then
     echo "FAIL: Not enough space on disk for the update."
     exit 1
 fi
@@ -62,7 +62,7 @@ INSTALLED_NVIDIA_PKG=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-defa
 # Step 2: Fetch running kernel, latest repo kernel, and latest NVIDIA target kernel
 CURRENT_KERNEL=$(uname -r | cut -d '-' -f1)
 KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
-NVIDIA_KERNEL_VER=$(zypper se -s -x $INSTALLED_NVIDIA_PKG | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '_' -f1)
+NVIDIA_KERNEL_VER=$(zypper se -s -x "$INSTALLED_NVIDIA_PKG" | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '_' -f1)
 
 # Step 3: Guard against empty variables case
 if [ -z "$KERNEL_VER" ] || [ -z "$NVIDIA_KERNEL_VER" ]; then
