@@ -12,15 +12,15 @@ if [ "$1" = "--stage2" ]; then
     read -rp "Press <Enter> to start the distribution update!"
 
     # Run test command (temporarily using ref instead of dup for development)
-    zypper ref | tee /var/log/safe-dup.log # /var/log/ directory because is the home for system and root-level logs
-    REF_EXIT_CODE=${PIPESTATUS[0]} # we use PIPESTATUS to grab the exit code of the first command in the pipe, because $? would check the status code of tee
+    zypper dup | tee "$LOG_FILE"
+    DUP_EXIT=${PIPESTATUS[0]} # we use PIPESTATUS to grab the exit code of the first command in the pipe, because $? would check the status code of tee
 
-    # Check if the test command succeeded
-    if [ "$REF_EXIT_CODE" -ne 0 ]; then
-        echo "FAIL: Command exited with error code: $REF_EXIT_CODE"
-    else
-        echo "PASS: Command finished successfully!"
+    if [ "$DUP_EXIT" -ne 0 ] && [ "$DUP_EXIT" -ne 106 ] && [ "$DUP_EXIT" -ne 107 ]; then
+        echo "FAIL: zypper dup exited with erro code $DUP_EXIT. Check $LOG_FILE!"
+        read -rp "Press Enter to close tmux without rebooting..."
+        exit 1
     fi
+    echo "PASS: zypper dup completed cleanly."
 
     # Pause test so we can inspect what happened
     read -rp "Test completed! Press Enter to exit stage 2"
