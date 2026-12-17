@@ -85,23 +85,25 @@ if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
 fi
 echo "PASS: new kernel $KERNEL_VER and NVIDIA driver $NVIDIA_KERNEL_VER versions match."
 
-# Step 6: All checks passed. Now we hand off to tty3
-read -rp "All pre-flight checks passed! Press <Enter> to switch to TTY3 and start the update..."
+# Step 6: All checks passed. Now we hand off to tmux
+read -rp "All pre-flight checks passed! Press <Enter> to switch to a virtual terminal session (tmux) and start the update..."
 
 # ****************************************************************
-# Milestone 5: TTY3 handoff, Upgrade, Post-Checks, Reboot prompt
+# Milestone 5: tmux handoff, Upgrade, Post-Checks, Reboot prompt
 # ****************************************************************
 
-# This part of the code relaunches the script with --stage2 as its argument in order to run
-# inside TTY3 and enter the if block at the start which runs the distribution upgrade.
+# This part of the code relaunches the script with --stage2 as its argument and runs it inside a new tmux session.
 
+# $0 holds the shortcut of the script
+# realpath turns the shortcut into the exact address on the hard drive
+# using command substitution we store the result into a varibale (SCRIPT_PATH)
 SCRIPT_PATH=$(realpath "$0")
 
-systemd-run --unit=safe-dup-stage2 \
-    -p StandardInput=tty \
-    -p StandardOutput=tty \
-    -p StandardError=tty \
-    -p TTYPath=/dev/tty3 \
-    "$SCRIPT_PATH" --stage2 # this tells systemd-run to launch the script automatically with --stage2
-
-chvt 3
+# systemd-run will supervise launching stage 2 of the script
+# --scope attaches the second launch of the script to current konsole screen and puts it inside a protective bubble to avoid crashes
+# --unit=safe-dup-session gives the protective bubble a custom name
+#
+# tmux new session -s safe-dup launches the terminal virtual wrapper in a new session, names it "safe-dup", and displays inside the konsole window
+# "$SCRIPT_PATH --stage2" tells tmux to launch the script a second time with --stage 2 as its first argument ($1), which triggers the Stage 2 if block at the top
+systemd-run --scope --unit=safe-dup-session \
+    tmux new-session -s safe-dup "$SCRIPT_PATH --stage2"
