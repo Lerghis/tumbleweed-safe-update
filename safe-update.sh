@@ -1,7 +1,28 @@
 #!/bin/bash
 
-# --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on tty3) ---
+# --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on the tmux session) ---
 if [ "$1" = "--stage2" ]; then
+# workflow:
+# 1. Run zypper dup
+# 2. Run post-update checks
+# 3. Prompt the user to press Enter for  reboot
+
+    echo " === STAGE 2 REACHED ON TERMINAL MULTIPLEXER ==="
+    read -rp "Press <Enter> to finish test..."
+
+    # Run test command (temporarily using ref instead of dup for development)
+    zypper ref | tee /var/log/safe-dup.log # /var/log/ directory because is the home for system and root-level logs
+    REF_EXIT_CODE=${PIPESTATUS[0]} # we use PIPESTATUS to grab the exit code of the first command in the pipe, because $? would check the status code of tee
+
+    # Check if the test command succeeded
+    if [ "$REF_EXIT_CODE" -ne 0 ]; then
+        echo "FAIL: Command exited with error code: $REF_EXIT_CODE"
+    else
+        echo "PASS: Command finished successfully!"
+    fi
+
+    # Pause test so we can inspect what happened
+    read -rp "Test completed! Press Enter to exit stage 2"
     exit 0
 fi
 
@@ -10,9 +31,9 @@ fi
 # the minimum acceptable available disk space for the update  
 MIN_GB=10
 
-# *************************************************************
+# ***************************************************************
 # Milestone 1: Root privilege and read-write file system checks
-# ************************************************************* 
+# *************************************************************** 
 
 if [ "$EUID" -ne 0 ]; then
     echo "FAIL: Run with sudo."
@@ -29,9 +50,9 @@ if ! mount | grep " / " | grep -q "rw,"; then
 fi
 echo "PASS: Disk is mounted read-write (rw)."
 
-# ******************************************
+# ********************************************
 # Milestone 2: Disk space availability check
-# ****************************************** 
+# ******************************************** 
 
 # using command substitution to extract the text output of df into a variable
 FREE_SPACE=$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')
@@ -42,9 +63,9 @@ if [ "$FREE_SPACE" -lt "$MIN_GB" ]; then
 fi
 echo "PASS: Disk has enough space for the update."
 
-# **************************************************
+# ****************************************************
 # Milestone 3: Repository sync - mirror errors check
-# **************************************************
+# ****************************************************
 
 if ! zypper --non-interactive refresh; then
     echo "FAIL: The update servers are acting up right now. Try again later."
@@ -52,9 +73,9 @@ if ! zypper --non-interactive refresh; then
 fi
 echo "PASS: All latest updates are available."
 
-# *************************************************
+# ***************************************************
 # Milestone 4: Kernel vs NVIDIA version match check
-# *************************************************
+# ***************************************************
 
 # Step 1: Detect installed NVIDIA kmp package
 INSTALLED_NVIDIA_PKG=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1)
