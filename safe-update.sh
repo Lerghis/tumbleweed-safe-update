@@ -6,9 +6,10 @@ if [ "$1" = "--stage2" ]; then
 # 1. Run zypper dup
 # 2. Run post-update checks
 # 3. Prompt the user to press Enter for  reboot
+    LOG_FILE="/var/log/safe-dup.log"  # /var/log/ directory because is the home for system and root-level logs
 
     echo " === STAGE 2 REACHED ON TERMINAL MULTIPLEXER ==="
-    read -rp "Press <Enter> to finish test..."
+    read -rp "Press <Enter> to start the distribution update!"
 
     # Run test command (temporarily using ref instead of dup for development)
     zypper ref | tee /var/log/safe-dup.log # /var/log/ directory because is the home for system and root-level logs
