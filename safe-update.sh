@@ -1,17 +1,20 @@
 #!/bin/bash
 
+# --- Shared Constants ---
+MIN_GB=10 # the minimum acceptable available disk space for the update 
+LOG_FILE="/var/log/safe-dup.log"  # /var/log/ directory because is the home for system and root-level logs
+INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1) # Detect installed NVIDIA kmp package
+
 # --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on the tmux session) ---
 if [ "$1" = "--stage2" ]; then
 # workflow:
 # 1. Run zypper dup
 # 2. Run post-update checks
 # 3. Prompt the user to press Enter for  reboot
-    LOG_FILE="/var/log/safe-dup.log"  # /var/log/ directory because is the home for system and root-level logs
 
     echo " === STAGE 2 REACHED ON TERMINAL MULTIPLEXER ==="
-    read -rp "Press <Enter> to start the distribution update!"
+    read -rp "Press Enter to start the distribution update!"
 
-    # Run test command (temporarily using ref instead of dup for development)
     zypper dup | tee "$LOG_FILE"
     DUP_EXIT=${PIPESTATUS[0]} # we use PIPESTATUS to grab the exit code of the first command in the pipe, because $? would check the status code of tee
 
