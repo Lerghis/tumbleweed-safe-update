@@ -25,9 +25,9 @@ if [ "$1" = "--stage2" ]; then
     fi
     echo "PASS: zypper dup completed cleanly."
     
-    # Post update checks - verify the newly installed Kernel vs Nvidia kernel module
+    # Step 2: Run post update checks - verify the newly installed Kernel vs Nvidia kernel module
     NEW_INSTALLED_KERNEL=$(zypper se -si -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
-    NEW_INSTALLED_NVIDIA=$(zypper se -si -x "$INSTALLED_NVIDIA_KMP" | awk -F'|' '/kmp-default/ {print $4}' | awk -F '_k' '{print $2}' | sort -V | tail -n 1 | cut -d '_' -f1)
+    NEW_INSTALLED_NVIDIA=$(zypper se -si -x "$INSTALLED_NVIDIA_KMP" | awk -F'|' '/kmp-default/ {print $4}' | awk -F '_k' '{print $2}' | cut -d '_' -f1 | sort -V | tail -n 1)
     
     if [ "$NEW_INSTALLED_KERNEL" != "$NEW_INSTALLED_NVIDIA" ]; then
         echo "CRITICAL: Installed kernel ($NEW_INSTALLED_KERNEL) and NVIDIA kernel module ($NEW_INSTALLED_NVIDIA) do not match!"
@@ -92,7 +92,7 @@ echo "PASS: All latest updates are available."
 # Step 1: Fetch running kernel, latest repo kernel, and latest NVIDIA kernel module (kmp)
 CURRENT_KERNEL=$(uname -r | cut -d '-' -f1)
 KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
-NVIDIA_KERNEL_VER=$(zypper se -s -x "$INSTALLED_NVIDIA_PKG" | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | sort -V | tail -n 1 | cut -d '_' -f1)
+NVIDIA_KERNEL_VER=$(zypper se -s -x "$INSTALLED_NVIDIA_KMP" | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | cut -d '_' -f1 | sort -V | tail -n 1)
 
 # Step 2: Guard against empty variables case
 if [ -z "$KERNEL_VER" ] || [ -z "$NVIDIA_KERNEL_VER" ]; then
