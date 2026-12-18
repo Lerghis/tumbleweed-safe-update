@@ -24,16 +24,24 @@ if [ "$1" = "--stage2" ]; then
         exit 1
     fi
     echo "PASS: zypper dup completed cleanly."
+    
+    # Post update checks - verify the newly installed Kernel vs Nvidia kernel module
+    NEW_INSTALLED_KERNEL=$(zypper se -si -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
+    NEW_INSTALLED_NVIDIA=$(zypper se -si -x "$INSTALLED_NVIDIA_KMP" | awk -F'|' '/kmp-default/ {print $4}' | awk -F '_k' '{print $2}' | sort -V | tail -n 1 | cut -d '_' -f1)
+    
+    if [ "$NEW_INSTALLED_KERNEL" != "$NEW_INSTALLED_NVIDIA" ]; then
+        echo "CRITICAL: Installed kernel ($NEW_INSTALLED_KERNEL) and NVIDIA kernel module ($NEW_INSTALLED_NVIDIA) do not match!"
+        echo "Do NOT reboot normally. Check $LOG_FILE or boot an older kernel snapshot with Snapper"
+        read -rp "Press Enter to exit without rebooting..."
+        exit 1
+    fi
+    echo "PASS: Installed kernel ($NEW_INSTALLED_KERNEL) and NVIDIA kernel module ($NEW_INSTALLED_NVIDIA) match!"
 
     # Pause test so we can inspect what happened
     read -rp "Test completed! Press Enter to exit stage 2"
     exit 0
 fi
-
 # --- SECTION 2: STAGE 1 (Runs the pre-flight checks in konsole) ---
-
-# the minimum acceptable available disk space for the update  
-MIN_GB=10
 
 # ***************************************************************
 # Milestone 1: Root privilege and read-write file system checks
