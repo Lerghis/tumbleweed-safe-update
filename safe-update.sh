@@ -102,8 +102,7 @@ fi
 
 # Step 3: Check if a kernel update is even available
 if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
-    echo "INFO: No new kernel update available (already on $CURRENT_KERNEL)."
-    #exit 0 // commented out so the script can continue passed this point (development only)
+    echo "INFO: No new kernel update available (already on $CURRENT_KERNEL). Continuing with standard package updates..."
 fi
 
 # Step 4: Check if repo kernel and NVIDIA kmp match
