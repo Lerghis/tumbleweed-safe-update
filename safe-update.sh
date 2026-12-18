@@ -37,6 +37,23 @@ if [ "$1" = "--stage2" ]; then
     fi
     echo "PASS: Installed kernel ($NEW_INSTALLED_KERNEL) and NVIDIA kernel module ($NEW_INSTALLED_NVIDIA) match!"
 
+    # Step 3: Check for pending Secure Boot Keys (mokutil)
+    if command -v mokutil >/dev/null \
+        && mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled" \
+        && [ -n "$(mokutil --list-new 2>/dev/null)" ]; then
+        echo "================================================================="
+        echo "WARNING: New Secure Boot MOK key detected!"
+        echo "When your PC reboots, a blue 'MOK Management' screen will appear."
+        echo "Select: Enroll MOK -> Continue -> Yes -> Enter root password."
+        echo "================================================================="
+    else
+        echo "PASS: No pending Secure Boot MOK enrollment needed."
+    fi 
+    #Step 4: Final summary and manual reboot confirmation
+    echo ""
+    echo "Ready to boot into kernel $NEW_INSTALLED_KERNEL with NVIDIA module $NEW_INSTALLED_NVIDIA."
+    read -rp "Press Enter to reboot now (or Ctrl+C to stay here and inspect logs...)"
+    # reboot 
     # Pause test so we can inspect what happened
     read -rp "Test completed! Press Enter to exit stage 2"
     exit 0
