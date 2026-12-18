@@ -7,14 +7,12 @@ INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-defa
 
 # --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on the tmux session) ---
 if [ "$1" = "--stage2" ]; then
-# workflow:
-# 1. Run zypper dup
-# 2. Run post-update checks
-# 3. Prompt the user to press Enter for  reboot
-
-    echo " === STAGE 2 REACHED ON TERMINAL MULTIPLEXER ==="
+    echo " === STAGE 2: RUNNING ON TERMINAL MULTIPLEXER ==="
+    echo ""
     read -rp "Press Enter to start the distribution update!"
-
+    
+    # Step 1: Run zypper dup and exit if it finished with error code
+    echo "Running distribution upgrade..."
     zypper dup | tee "$LOG_FILE"
     DUP_EXIT=${PIPESTATUS[0]} # we use PIPESTATUS to grab the exit code of the first command in the pipe, because $? would check the status code of tee
 
