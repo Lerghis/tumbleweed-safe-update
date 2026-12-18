@@ -108,9 +108,8 @@ fi
 
 # Step 4: Check if repo kernel and NVIDIA kmp match
 if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
-    echo "FAIL: Kernel and the NVIDIA kernel module versions mismatch."
-    echo "Latest kernel version: $KERNEL_VER"
-    echo "Latest nvidia-kmp-kernel: $NVIDIA_KERNEL_VER"
+    echo "FAIL: Version mismatch between the new Linux kernel ($KERNEL_VER) and the NVIDIA kernel module ($NVIDIA_KERNEL_VER)."
+    echo "The NVIDIA repository is likely still syncing. Wait 1-3 days and run the script again."
     exit 1
 fi
 echo "PASS: new kernel $KERNEL_VER and NVIDIA kernel module $NVIDIA_KERNEL_VER versions match."
