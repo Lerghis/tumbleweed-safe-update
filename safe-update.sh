@@ -121,6 +121,10 @@ read -rp "All pre-flight checks passed! Press Enter to switch to a virtual termi
 # Milestone 5: tmux handoff, Upgrade, Post-Checks, Reboot prompt
 # ****************************************************************
 
+if ! command -v tmux >/dev/null; then
+    echo "FAIL: 'tmux' is not installed. Install it first with: sudo zypper in tmux"
+    exit 1
+fi
 # This part of the code relaunches the script with --stage2 as its argument and runs it inside a new tmux session.
 
 # $0 holds the shortcut of the script
