@@ -100,18 +100,18 @@ if [ -z "$KERNEL_VER" ] || [ -z "$NVIDIA_KERNEL_VER" ]; then
     exit 1
 fi
 
-# Step 3: Check if a kernel update is even available
-if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
-    echo "INFO: No new kernel update available (already on $CURRENT_KERNEL). Continuing with standard package updates..."
-fi
-
-# Step 4: Check if repo kernel and NVIDIA kmp match
+# Step 3 & 4: Check kernel update availability and verify NVIDIA kmp sync
 if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
-    echo "FAIL: Version mismatch between the new Linux kernel ($KERNEL_VER) and the NVIDIA kernel module ($NVIDIA_KERNEL_VER)."
-    echo "The openSUSE and NVIDIA repositories are currently out of sync (Kernel: $KERNEL_VER vs NVIDIA kmp: $NVIDIA_KERNEL_VER). Wait a few hours to 1-3 days and run the script again."
+    echo "FAIL: Version mismatch between repository Linux kernel ($KERNEL_VER) and NVIDIA kernel module ($NVIDIA_KERNEL_VER)."
+    echo "The openSUSE and NVIDIA repositories are currently out of sync. Wait a few hours to 1-3 days and run the script again."
     exit 1
 fi
-echo "PASS: new kernel $KERNEL_VER and NVIDIA kernel module $NVIDIA_KERNEL_VER versions match."
+
+if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
+    echo "PASS: No new kernel update available (already on $CURRENT_KERNEL). Continuing with standard package updates..."
+else
+    echo "PASS: New kernel ($KERNEL_VER) and NVIDIA kernel module ($NVIDIA_KERNEL_VER) match."
+fi
 
 # Step 5: All checks passed. Now we hand off to tmux
 read -rp "All pre-flight checks passed! Press Enter to switch to a virtual terminal session (tmux) and start the update..."
