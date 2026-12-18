@@ -109,7 +109,7 @@ fi
 # Step 4: Check if repo kernel and NVIDIA kmp match
 if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
     echo "FAIL: Version mismatch between the new Linux kernel ($KERNEL_VER) and the NVIDIA kernel module ($NVIDIA_KERNEL_VER)."
-    echo "The NVIDIA repository is likely still syncing. Wait 1-3 days and run the script again."
+    echo "The openSUSE and NVIDIA repositories are currently out of sync (Kernel: $KERNEL_VER vs NVIDIA kmp: $NVIDIA_KERNEL_VER). Wait a few hours to 1-3 days and run the script again."
     exit 1
 fi
 echo "PASS: new kernel $KERNEL_VER and NVIDIA kernel module $NVIDIA_KERNEL_VER versions match."
