@@ -18,10 +18,12 @@ if [ "$1" = "--stage2" ]; then
 
     if [ "$DUP_EXIT" -ne 0 ] && [ "$DUP_EXIT" -ne 106 ] && [ "$DUP_EXIT" -ne 107 ]; then
         echo "FAIL: zypper dup exited with erro code $DUP_EXIT. Check $LOG_FILE!"
+        echo "----------------------------------------------------------------"
         read -rp "Press Enter to close tmux without rebooting..."
         exit 1
     fi
     echo "PASS: zypper dup completed cleanly."
+    echo "----------------------------------"
     
     # Step 2: Run post update checks - verify the newly installed Kernel vs Nvidia kernel module
     NEW_INSTALLED_KERNEL=$(zypper se -si -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
@@ -34,24 +36,27 @@ if [ "$1" = "--stage2" ]; then
         exit 1
     fi
     echo "PASS: Installed kernel ($NEW_INSTALLED_KERNEL) and NVIDIA kernel module ($NEW_INSTALLED_NVIDIA) match!"
-
+    echo "-------------------------------------------------------------------"
+    
     # Step 3: Check for pending Secure Boot Keys (mokutil)
     if command -v mokutil >/dev/null \
         && mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled" \
         && [ -n "$(mokutil --list-new 2>/dev/null)" ]; then
-        echo "================================================================="
+        echo "==============================================================="
         echo "WARNING: New Secure Boot MOK key detected!"
         echo "When your PC reboots, a blue 'MOK Management' screen will appear."
         echo "Select: Enroll MOK -> Continue -> Yes -> Enter root password."
-        echo "================================================================="
+        echo "==============================================================="
     else
         echo "PASS: No pending Secure Boot MOK enrollment needed."
+        echo "-------------------------------------------------"
     fi 
     #Step 4: Final summary and manual reboot confirmation
-    echo ""
     echo "Ready to boot into kernel $NEW_INSTALLED_KERNEL with NVIDIA module $NEW_INSTALLED_NVIDIA."
+    echo ""
     read -rp "Press Enter to reboot now (or Ctrl+C to stay here and inspect logs...)"
     # reboot 
+    
     # Pause test so we can inspect what happened
     read -rp "Test completed! Press Enter to exit stage 2"
     exit 0
@@ -62,20 +67,28 @@ fi
 # Milestone 1: Root privilege and read-write file system checks
 # *************************************************************** 
 
+echo " === STAGE 1: RUNNING ON KONSOLE ==="
+
 if [ "$EUID" -ne 0 ]; then
     echo "FAIL: Run with sudo."
+    echo "-------------------"
     exit 1
 fi
+echo ""
 echo "PASS: Running as root."
+echo "---------------------"
 
 # prompting the user of what is about to happen in the first stage of the script
 read -rp "You are about to start the pre-flight checks, the safety conditions before running the actual update. Press Enter to proceed"
 
 if ! mount | grep " / " | grep -q "rw,"; then
     echo "FAIL: Disk is read-only (ro)!"
+    echo "----------------------------"
     exit 1
 fi
+echo "------------------------------------"
 echo "PASS: Disk is mounted read-write (rw)."
+echo "-------------------------------------"
 
 # ********************************************
 # Milestone 2: Disk space availability check
@@ -86,34 +99,35 @@ FREE_SPACE=$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')
 
 if [ "$FREE_SPACE" -lt "$MIN_GB" ]; then
     echo "FAIL: Not enough space on disk for the update."
-    echo "-----------------------------------------------"
+    echo "--------------------------------------------"
     exit 1
 fi
 echo "PASS: Disk has enough space for the update."
-echo "-------------------------------------------"
+echo "------------------------------------------"
 
 # ****************************************************
 # Milestone 3: Repository sync - mirror errors check
 # ****************************************************
 
-echo""
+echo "Checking for the latest available repositories..."
+echo "------------------------------------------------"
 #Step 1: Sync the online repositories
 if ! zypper --non-interactive refresh; then
     echo "FAIL: The update servers are acting up right now. Try again later."
-    echo "-------------------------------------------------------------------"
+    echo "----------------------------------------------------------------"
     exit 1
 fi
+echo "------------------------------------------------------------------------------------"
 echo "PASS: Repositories synced cleanly-Your PC now has the newest list of available packages"
-echo "-------------------------------------------------------------------------------------------"
+echo "------------------------------------------------------------------------------------"
 
-echo""
 # Step 2: Checks if any packages on th system actually need updating
 if zypper --non-interactive dup --dry-run | grep -q "Nothing to do."; then
     echo "System's internal packages are up to date. Nothing to do."
     exit 0
 fi
 echo "PASS: Pending updates detected. Checking kernel and NVIDIA module compatibility..."
-
+echo "-------------------------------------------------------------------------------"
 # *******************************************************
 # Milestone 4: Kernel vs NVIDIA kmp version match check
 # *******************************************************
@@ -126,6 +140,7 @@ NVIDIA_KERNEL_VER=$(zypper se -s -x "$INSTALLED_NVIDIA_KMP" | awk -F '|' '/kmp-d
 # Step 2: Guard against empty variables case
 if [ -z "$KERNEL_VER" ] || [ -z "$NVIDIA_KERNEL_VER" ]; then
     echo "FAIL: Could not detect Kernel or NVIDIA kmp version from repositories."
+    echo "--------------------------------------------------------------------"
     exit 1
 fi
 
@@ -133,13 +148,16 @@ fi
 if [ "$KERNEL_VER" != "$NVIDIA_KERNEL_VER" ]; then
     echo "FAIL: Version mismatch between repository Linux kernel ($KERNEL_VER) and NVIDIA kernel module ($NVIDIA_KERNEL_VER)."
     echo "The openSUSE and NVIDIA repositories are currently out of sync. Wait a few hours to 1-3 days and run the script again."
+    echo "------------------------------------------------------------------------------------------------------------------"
     exit 1
 fi
 
 if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
     echo "PASS: No new kernel update available (already on $CURRENT_KERNEL). Continuing with standard package updates..."
+    echo "----------------------------------------------------------------------------------------------------------"
 else
     echo "PASS: New kernel ($KERNEL_VER) and NVIDIA kernel module ($NVIDIA_KERNEL_VER) match."
+    echo "--------------------------------------------------------------"
 fi
 
 # Step 5: All checks passed. Now we hand off to tmux
@@ -151,6 +169,7 @@ read -rp "All pre-flight checks passed! Press Enter to switch to a virtual termi
 
 if ! command -v tmux >/dev/null; then
     echo "FAIL: 'tmux' is not installed. Install it first with: sudo zypper in tmux"
+    echo "-----------------------------------------------------------------------"
     exit 1
 fi
 # This part of the code relaunches the script with --stage2 as its argument and runs it inside a new tmux session.
