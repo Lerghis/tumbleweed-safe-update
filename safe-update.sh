@@ -143,7 +143,7 @@ else
 fi
 
 # Step 5: All checks passed. Now we hand off to tmux
-read -rp "All pre-flight checks passed! Press Enter to switch to a virtual terminal session (tmux) and start the update..."
+read -rp "All pre-flight checks passed! Press Enter to switch to a virtual terminal session (tmux) and start the update (or Ctrl+C to terminate script...)"
 
 # ****************************************************************
 # Milestone 5: tmux handoff, Upgrade, Post-Checks, Reboot prompt
