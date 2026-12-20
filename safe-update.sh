@@ -86,19 +86,33 @@ FREE_SPACE=$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')
 
 if [ "$FREE_SPACE" -lt "$MIN_GB" ]; then
     echo "FAIL: Not enough space on disk for the update."
+    echo "-----------------------------------------------"
     exit 1
 fi
 echo "PASS: Disk has enough space for the update."
+echo "-------------------------------------------"
 
 # ****************************************************
 # Milestone 3: Repository sync - mirror errors check
 # ****************************************************
 
+echo""
+#Step 1: Sync the online repositories
 if ! zypper --non-interactive refresh; then
     echo "FAIL: The update servers are acting up right now. Try again later."
+    echo "-------------------------------------------------------------------"
     exit 1
 fi
-echo "PASS: All latest updates are available."
+echo "PASS: Repositories synced cleanly-Your PC now has the newest list of available packages"
+echo "-------------------------------------------------------------------------------------------"
+
+echo""
+# Step 2: Checks if any packages on th system actually need updating
+if zypper --non-interactive dup --dry-run | grep -q "Nothing to do."; then
+    echo "System's internal packages are up to date. Nothing to do."
+    exit 0
+fi
+echo "PASS: Pending updates detected. Checking kernel and NVIDIA module compatibility..."
 
 # *******************************************************
 # Milestone 4: Kernel vs NVIDIA kmp version match check
