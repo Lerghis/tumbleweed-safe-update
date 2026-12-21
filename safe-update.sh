@@ -121,10 +121,23 @@ echo "--------------------------------------------------------------------------
 echo "PASS: Repositories synced cleanly-Your PC now has the newest list of available packages"
 echo "------------------------------------------------------------------------------------"
 
-# Step 2: Checks if any packages on th system actually need updating
-if zypper --non-interactive dup --dry-run | grep -q "Nothing to do."; then
+# Step 2: Check if any packages on the system actually need updating
+if  zypper --non-interactive dup --dry-run | grep -q "Nothing to do."; then
     echo "System's internal packages are up to date. Nothing to do."
-    exit 0
+    echo "-------------------------------------------------------"
+    
+    # Step 3: Check if a reboot is pending since the last system update
+    echo "Checking if reboot is required since the last update..."
+    PS_OUTPUT=$(zypper ps -s)
+    echo "$PS_OUTPUT"
+
+    if echo "$PS_OUTPUT" | grep  -q "Reboot is suggested"; then
+        echo ""
+        read -rp "Press Enter to reboot now (or Ctrl+C to cancel...)"
+        reboot
+    else 
+        exit 0
+    fi
 fi
 echo "PASS: Pending updates detected. Checking kernel and NVIDIA module compatibility..."
 echo "-------------------------------------------------------------------------------"
@@ -161,7 +174,7 @@ else
 fi
 
 # Step 5: All checks passed. Now we hand off to tmux
-read -rp "All pre-flight checks passed! Press Enter to switch to a virtual terminal session (tmux) and start the update (or Ctrl+C to terminate script...)"
+read -rp "All pre-flight checks passed! Press Enter to switch to a virtual terminal session (tmux) and start the update (or Ctrl+C to cancel...)"
 
 # ****************************************************************
 # Milestone 5: tmux handoff, Upgrade, Post-Checks, Reboot prompt
