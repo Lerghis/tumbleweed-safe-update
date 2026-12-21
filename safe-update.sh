@@ -3,7 +3,7 @@
 # --- Shared Constants ---
 MIN_GB=10 # the minimum acceptable available disk space for the update 
 LOG_FILE="/var/log/safe-dup.log"  # /var/log/ directory because is the home for system and root-level logs
-INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1) # Detect installed NVIDIA kmp package
+INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1) # detect installed NVIDIA kmp package
 
 # --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on the tmux session) ---
 if [ "$1" = "--stage2" ]; then
@@ -51,15 +51,26 @@ if [ "$1" = "--stage2" ]; then
         echo "PASS: No pending Secure Boot MOK enrollment needed."
         echo "-------------------------------------------------"
     fi 
-    #Step 4: Final summary and manual reboot confirmation
-    echo "Ready to boot into kernel $NEW_INSTALLED_KERNEL with NVIDIA module $NEW_INSTALLED_NVIDIA."
-    echo ""
-    read -rp "Press Enter to reboot now (or Ctrl+C to stay here and inspect logs...)"
-    # reboot 
     
-    # Pause test so we can inspect what happened
-    read -rp "Test completed! Press Enter to exit stage 2"
-    exit 0
+    #Step 4: Final summary and manual reboot confirmation if kernel or core libraries updated
+    CURRENT_KERNEL=$(uname -r | cut -d '-' -f1)
+    PS_OUTPUT=$(zypper ps -s)
+    echo "$PS_OUTPUT"
+
+    if [ "$CURRENT_KERNEL" != "$NEW_INSTALLED_KERNEL" ]; then
+        echo ""
+        echo "System reboot is recommended (Kernel: $CURRENT_KERNEL ->  $NEW_INSTALLED_KERNEL with NVIDIA module $NEW_INSTALLED_NVIDIA)."
+        read -rp "Press Enter to reboot now (or Ctrl+C to cancel and return to Konsole...)"
+        reboot
+    elif echo "$PS_OUTPUT" | grep -q "Reboot is suggested"; then
+        echo ""
+        read -rp "Press Enter to reboot now (or Ctrl+C to cancel and return to Konsole...)"
+        reboot
+    else
+        echo ""
+        read -rp "Press Enter to close to tmux and return to Konsole..."
+        exit 0
+    fi
 fi
 # --- SECTION 2: STAGE 1 (Runs the pre-flight checks in konsole) ---
 
@@ -167,7 +178,7 @@ fi
 
 if [ "$CURRENT_KERNEL" == "$KERNEL_VER" ]; then
     echo "PASS: No new kernel update available (already on $CURRENT_KERNEL). Continuing with standard package updates..."
-    echo "----------------------------------------------------------------------------------------------------------"
+    echo "-------------------------------------------------------------------------------------------------"
 else
     echo "PASS: New kernel ($KERNEL_VER) and NVIDIA kernel module ($NVIDIA_KERNEL_VER) match."
     echo "--------------------------------------------------------------"
