@@ -3,9 +3,9 @@
 # --- Shared Constants ---
 MIN_GB=10 # the minimum acceptable available disk space for the update 
 LOG_FILE="/var/log/safe-dup.log"  # /var/log/ directory because is the home for system and root-level logs
-INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1) # detect installed NVIDIA kmp package
+INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-default/ {print $2}' | tr -d ' ' | head -n 1) # detects installed NVIDIA kmp package
 
-# --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks only when re-launched on the tmux session) ---
+# --- SECTION 1: STAGE 2 (Runs the distribution upgrade and post-upgrade checks when re-launched on the tmux session) ---
 if [ "$1" = "--stage2" ]; then
     echo " === STAGE 2: RUNNING ON TERMINAL MULTIPLEXER ==="
     echo ""
@@ -68,7 +68,7 @@ if [ "$1" = "--stage2" ]; then
         reboot
     else
         echo ""
-        read -rp "Press Enter to close to tmux and return to Konsole..."
+        read -rp "Press Enter to close tmux and return to Konsole..."
         exit 0
     fi
 fi
@@ -157,9 +157,9 @@ echo "--------------------------------------------------------------------------
 # *******************************************************
 
 # Step 1: Fetch running kernel, latest repo kernel, and latest NVIDIA kernel module (kmp)
-CURRENT_KERNEL=$(uname -r | cut -d '-' -f1)
-KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1)
-NVIDIA_KERNEL_VER=$(zypper se -s -x "$INSTALLED_NVIDIA_KMP" | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | cut -d '_' -f1 | sort -V | tail -n 1)
+CURRENT_KERNEL=$(uname -r | cut -d '-' -f1) # detects running kernel version
+KERNEL_VER=$(zypper se -s -x kernel-default | awk -F '|' '/kernel-default/ {print $4}' | tr -d ' ' | sort -V | tail -n 1 | cut -d '-' -f1) # checks online repos and extracts the newest Linux kernel version
+NVIDIA_KERNEL_VER=$(zypper se -s -x "$INSTALLED_NVIDIA_KMP" | awk -F '|' '/kmp-default/ {print $4}' | awk -F'_k' '{print $2}' | cut -d '_' -f1 | sort -V | tail -n 1) # checks online repos and extracts the latest NVIDIA kmp, the target kernel version that this NVIDIA package was built for
 
 # Step 2: Guard against empty variables case
 if [ -z "$KERNEL_VER" ] || [ -z "$NVIDIA_KERNEL_VER" ]; then
