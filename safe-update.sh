@@ -9,7 +9,7 @@ INSTALLED_NVIDIA_KMP=$(zypper se -si "nvidia*kmp-default" | awk -F'|' '/kmp-defa
 if [ "$1" = "--stage2" ]; then
     echo " === STAGE 2: RUNNING ON TERMINAL MULTIPLEXER ==="
     echo ""
-    read -rp "Press Enter to start the distribution update!"
+    read -rp "Press Enter to start the distribution upgrade..."
     
     # Step 1: Run zypper dup and exit if it finished with error code
     echo "Running distribution upgrade..."
@@ -59,7 +59,7 @@ if [ "$1" = "--stage2" ]; then
 
     if [ "$CURRENT_KERNEL" != "$NEW_INSTALLED_KERNEL" ]; then
         echo ""
-        echo "System reboot is recommended (Kernel: $CURRENT_KERNEL ->  $NEW_INSTALLED_KERNEL with NVIDIA module $NEW_INSTALLED_NVIDIA)."
+        echo "System reboot is recommended (Kernel: $CURRENT_KERNEL -> $NEW_INSTALLED_KERNEL with NVIDIA module $NEW_INSTALLED_NVIDIA)."
         read -rp "Press Enter to reboot now (or Ctrl+C to cancel and return to Konsole...)"
         reboot
     elif echo "$PS_OUTPUT" | grep -q "Reboot is suggested"; then
